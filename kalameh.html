@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>کلمه ساز فارسی</title>
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#6a11cb">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #6a11cb 0%, #2575fc 100%);
+            color: #333;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            direction: rtl;
+        }
+        
+        .game-container {
+            width: 100%;
+            max-width: 500px;
+            background-color: white;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            padding: 25px;
+            text-align: center;
+        }
+        
+        h1 {
+            color: #2c3e50;
+            font-size: 28px;
+            margin-bottom: 15px;
+        }
+        
+        .instructions {
+            background-color: #fff9c4;
+            padding: 15px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            border-right: 4px solid #ffd54f;
+            text-align: right;
+            font-size: 14px;
+        }
+        
+        .letters-container {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-bottom: 25px;
+        }
+        
+        .letter-card {
+            width: 55px;
+            height: 55px;
+            background: linear-gradient(145deg, #3498db, #2980b9);
+            color: white;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 22px;
+            cursor: pointer;
+            user-select: none;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+            transition: all 0.2s ease;
+        }
+        
+        .letter-card:active {
+            transform: scale(0.95);
+        }
+        
+        .letter-card.fatha {
+            background: linear-gradient(145deg, #9b59b6, #8e44ad);
+            border-radius: 50%;
+        }
+        
+        .word-area {
+            min-height: 120px;
+            border: 3px dashed #3498db;
+            border-radius: 12px;
+            padding: 15px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            justify-content: center;
+            align-items: center;
+            background-color: #f8f9fa;
+            margin-bottom: 20px;
+        }
+        
+        .word-letter {
+            font-size: 24px;
+            margin: 0 2px;
+        }
+        
+        .result-box {
+            padding: 15px;
+            background: linear-gradient(145deg, #2ecc71, #27ae60);
+            border-radius: 12px;
+            font-size: 22px;
+            min-height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            margin-bottom: 15px;
+        }
+        
+        button {
+            background: linear-gradient(145deg, #34495e, #2c3e50);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: bold;
+            width: 100%;
+            max-width: 200px;
+        }
+        
+        .fatha-indicator {
+            font-size: 16px;
+            color: #9b59b6;
+            position: absolute;
+            top: -8px;
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <h1>بازی ساخت کلمه فارسی</h1>
+        
+        <div class="instructions">
+            <strong>روش بازی:</strong><br>
+            حروف را لمس کنید تا کلمه بسازید<br>
+            برای فتحه روی "ـَ" کلیک کنید
+        </div>
+        
+        <div class="letters-container" id="lettersContainer">
+            <!-- حروف توسط جاوااسکریپت اضافه می‌شوند -->
+        </div>
+        
+        <div class="word-area" id="wordArea">
+            <div>کلمه ساخته شده اینجا نمایش داده می‌شود</div>
+        </div>
+        
+        <div class="result-box" id="resultBox">
+            کلمه خود را بسازید
+        </div>
+        
+        <button id="resetBtn">شروع مجدد</button>
+    </div>
+
+    <script>
+        // حروف بازی
+        const letters = [
+            { char: 'آ', type: 'letter' },
+            { char: 'ا', type: 'letter' },
+            { char: 'ب', type: 'letter' },
+            { char: 'بـ', type: 'letter' },
+            { char: 'اَ', type: 'letter' },
+            { char: 'ـَ', type: 'fatha' },
+            { char: 'د', type: 'letter' },
+            { char: 'م', type: 'letter' },
+            { char: 'مـ', type: 'letter' },
+            { char: 'س', type: 'letter' },
+            { char: 'سـ', type: 'letter' }
+        ];
+
+        let selectedLetters = [];
+        const lettersContainer = document.getElementById('lettersContainer');
+        const wordArea = document.getElementById('wordArea');
+        const resultBox = document.getElementById('resultBox');
+        const resetBtn = document.getElementById('resetBtn');
+
+        // ایجاد کارت‌های حروف
+        letters.forEach((letter, index) => {
+            const card = document.createElement('div');
+            card.className = 'letter-card';
+            if (letter.type === 'fatha') {
+                card.classList.add('fatha');
+            }
+            card.textContent = letter.char;
+            card.onclick = () => handleLetterClick(letter);
+            lettersContainer.appendChild(card);
+        });
+
+        function handleLetterClick(letter) {
+            if (letter.type === 'fatha') {
+                // فتحه به آخرین حرف اضافه می‌شود
+                if (selectedLetters.length > 0) {
+                    selectedLetters[selectedLetters.length - 1].hasFatha = true;
+                }
+            } else {
+                // اضافه کردن حرف جدید
+                selectedLetters.push({
+                    char: letter.char,
+                    hasFatha: false
+                });
+            }
+            updateDisplay();
+        }
+
+        function updateDisplay() {
+            // پاک کردن نمایش فعلی
+            wordArea.innerHTML = '';
+            resultBox.textContent = '';
+            
+            if (selectedLetters.length === 0) {
+                wordArea.innerHTML = '<div>کلمه ساخته شده اینجا نمایش داده می‌شود</div>';
+                resultBox.textContent = 'کلمه خود را بسازید';
+                return;
+            }
+
+            // نمایش حروف در ناحیه کلمه
+            selectedLetters.forEach(item => {
+                const letterDiv = document.createElement('div');
+                letterDiv.className = 'word-letter';
+                letterDiv.textContent = item.char;
+                
+                if (item.hasFatha) {
+                    const fathaSpan = document.createElement('span');
+                    fathaSpan.className = 'fatha-indicator';
+                    fathaSpan.textContent = 'َ';
+                    letterDiv.style.position = 'relative';
+                    letterDiv.appendChild(fathaSpan);
+                }
+                
+                wordArea.appendChild(letterDiv);
+            });
+
+            // به‌روزرسانی نتیجه
+            let word = '';
+            selectedLetters.forEach(item => {
+                word += item.char;
+                if (item.hasFatha) {
+                    word += 'َ';
+                }
+            });
+            resultBox.textContent = word;
+        }
+
+        resetBtn.onclick = () => {
+            selectedLetters = [];
+            updateDisplay();
+        };
+
+        // بارگذاری اولیه
+        updateDisplay();
+    </script>
+</body>
+</html>
